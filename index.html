@@ -22,8 +22,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Tone.js for synthesized sound effects (no external audio assets) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <style>
         :root {
             color-scheme: dark;
@@ -38,7 +36,7 @@
         }
 
         .glass-panel {
-            background: rgba(15, 23, 42, 0.82);
+            background: rgba(15, 23, 42, 0.84);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             border: 1px solid rgba(148, 163, 184, 0.16);
@@ -68,21 +66,22 @@
             -webkit-text-fill-color: transparent;
         }
 
-        @keyframes diceTumble {
+        @keyframes diceShake {
             0% { transform: rotate(0deg) scale(1) translateY(0); }
-            25% { transform: rotate(-14deg) scale(1.08) translateY(-6px); }
-            50% { transform: rotate(14deg) scale(1.12) translateY(-2px); }
-            75% { transform: rotate(-10deg) scale(1.06) translateY(-5px); }
+            20% { transform: rotate(-16deg) scale(1.1) translateY(-7px); }
+            45% { transform: rotate(16deg) scale(1.13) translateY(-2px); }
+            70% { transform: rotate(-12deg) scale(1.08) translateY(-6px); }
+            85% { transform: rotate(10deg) scale(1.04) translateY(-1px); }
             100% { transform: rotate(0deg) scale(1) translateY(0); }
         }
 
-        .die-rolling {
-            animation: diceTumble 0.36s infinite ease-in-out;
+        .die-shaking {
+            animation: diceShake 0.34s infinite ease-in-out;
         }
 
-        @keyframes winnerGlow {
+        @keyframes winnerPulse {
             0%, 100% {
-                box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.8), 0 0 22px rgba(245, 158, 11, 0.35);
+                box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.85), 0 0 22px rgba(245, 158, 11, 0.35);
             }
             50% {
                 box-shadow: 0 0 0 2px rgba(254, 240, 138, 1), 0 0 34px rgba(251, 191, 36, 0.65);
@@ -90,7 +89,7 @@
         }
 
         .symbol-winner {
-            animation: winnerGlow 1.1s infinite ease-in-out;
+            animation: winnerPulse 1.1s infinite ease-in-out;
             background: rgba(245, 158, 11, 0.14) !important;
         }
 
@@ -159,7 +158,7 @@
                                 Game Points (1:1)
                             </div>
                             <div class="text-sm sm:text-base font-extrabold text-emerald-400" id="headerPointsBalance">
-                                100 Pts
+                                100 Points
                             </div>
                         </div>
                     </div>
@@ -173,6 +172,11 @@
                             200.00 USDT
                         </div>
                     </div>
+
+                    <!-- Sound & Soft Music Toggle Button -->
+                    <button type="button" onclick="toggleSoundSystem()" id="soundSystemBtn" class="bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-500/35 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition active:scale-95 cursor-pointer">
+                        Music &amp; Sound: ON
+                    </button>
 
                     <!-- Buy NEX via PancakeSwap Button -->
                     <button type="button" onclick="openSwapSection()" class="cyan-btn font-extrabold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-lg shadow-cyan-500/20 transition active:scale-95 cursor-pointer">
@@ -216,101 +220,109 @@
         <!-- Main Arena + Side Panels Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- Left / Center: 3-Dice Roll Stage & 6-Symbol Board (7 cols) -->
+            <!-- Left / Center: Betting Board & Controls FIRST, Then 3 Dice & Shake Button DIRECTLY BELOW (7 cols) -->
             <div class="lg:col-span-7 space-y-5">
 
-                <!-- 3-Dice Roll Stage -->
-                <section class="glass-panel rounded-2xl p-4 sm:p-6 shadow-xl">
+                <!-- 1. Betting Controls & Undo / Clear Bar (Top of Arena) -->
+                <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
+                                Bet Chip:
+                            </span>
+                            <button type="button" onclick="selectBetChip(10)" id="chip-btn-10" class="chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer gold-btn border-amber-200">
+                                10 NEX
+                            </button>
+                            <button type="button" onclick="selectBetChip(25)" id="chip-btn-25" class="chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700">
+                                25 NEX
+                            </button>
+                            <button type="button" onclick="selectBetChip(50)" id="chip-btn-50" class="chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700">
+                                50 NEX
+                            </button>
+                            <button type="button" onclick="selectBetChip(100)" id="chip-btn-100" class="chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700">
+                                100 NEX
+                            </button>
+                        </div>
+
+                        <!-- Undo & Clear Controls -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="undoBetBtn" onclick="undoLastBet()" disabled class="hidden items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/45 font-extrabold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                <span>Undo Bet</span>
+                                <span id="undoStepsBadge" class="bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded-md font-mono text-[11px]">0</span>
+                            </button>
+                            <button type="button" id="clearBetsBtn" onclick="clearCurrentBets()" disabled class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                Clear Bets
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-800/80 text-xs">
+                        <div class="text-slate-400">
+                            Matches pay: <span class="text-slate-200 font-semibold">1x = 2x, 2x = 3x, 3x = 4x</span>
+                        </div>
+                        <div class="font-bold text-amber-300" id="currentBetSummary">
+                            Current Bet: 0 NEX (0 Points)
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. 6-Symbol Betting Board -->
+                <section aria-label="6-Symbol Betting Board" class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl">
+                    <div class="flex items-center justify-between gap-2 mb-3.5">
+                        <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight">
+                            Step 1: Place Bets on Symbols
+                        </h2>
+                        <span class="text-[11px] font-semibold text-slate-400">
+                            Tap any symbol (1, 2, 3+ times)
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4" id="symbolBoard">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </section>
+
+                <!-- 3. Three Dice & Shake / Roll Dice Button Directly Below Betting Board -->
+                <section aria-label="3-Dice Shake and Roll Stage" class="glass-panel rounded-2xl p-4 sm:p-6 shadow-xl border border-amber-500/25">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-bold uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-400/25 px-3 py-1 rounded-full">
-                                3-Dice Roll Arena
+                                Step 2: Shake &amp; Roll 3 Dice
                             </span>
                             <span class="text-xs font-mono text-slate-400" id="rollCounterBadge">
                                 Roll #0
                             </span>
                         </div>
-                        <button type="button" onclick="toggleSound()" id="soundToggleBtn" class="text-xs font-semibold text-slate-300 hover:text-white bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1 rounded-full transition cursor-pointer">
-                            Sound: ON
-                        </button>
+                        <span class="text-xs font-extrabold text-emerald-300" id="lastPayoutSummary">
+                            Last Payout: 0.00 NEX
+                        </span>
                     </div>
 
                     <!-- Three Dice -->
                     <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-md mx-auto my-4">
                         <div id="die-0" class="bg-gradient-to-b from-slate-100 to-slate-300 text-slate-900 rounded-2xl h-24 sm:h-28 shadow-[0_7px_0_#64748b] border border-white flex flex-col items-center justify-center">
-                            <span class="text-3xl sm:text-4xl font-black text-rose-600 leading-none">♥</span>
+                            <span class="text-3xl sm:text-4xl font-black text-rose-400 leading-none">♥</span>
                             <span class="text-[10px] font-extrabold tracking-widest text-slate-600 mt-1.5">HEART</span>
                         </div>
                         <div id="die-1" class="bg-gradient-to-b from-slate-100 to-slate-300 text-slate-900 rounded-2xl h-24 sm:h-28 shadow-[0_7px_0_#64748b] border border-white flex flex-col items-center justify-center">
-                            <span class="text-3xl sm:text-4xl font-black text-amber-600 leading-none">L</span>
+                            <span class="text-3xl sm:text-4xl font-black text-amber-500 leading-none">L</span>
                             <span class="text-[10px] font-extrabold tracking-widest text-slate-600 mt-1.5">L-MARK</span>
                         </div>
                         <div id="die-2" class="bg-gradient-to-b from-slate-100 to-slate-300 text-slate-900 rounded-2xl h-24 sm:h-28 shadow-[0_7px_0_#64748b] border border-white flex flex-col items-center justify-center">
-                            <span class="text-3xl sm:text-4xl font-black text-sky-600 leading-none">●</span>
+                            <span class="text-3xl sm:text-4xl font-black text-sky-500 leading-none">●</span>
                             <span class="text-[10px] font-extrabold tracking-widest text-slate-600 mt-1.5">CIRCLE</span>
                         </div>
                     </div>
 
-                    <!-- Live Status & Payout Banner -->
-                    <div id="statusBanner" class="rounded-xl bg-slate-950/90 border border-slate-800 px-4 py-3 text-xs sm:text-sm text-slate-200 font-medium text-center">
-                        Started with <span class="text-amber-400 font-bold">100.00 NEX</span> (<span class="text-emerald-400 font-bold">100 Points</span>, 1:1). Select a bet chip, tap symbols on the board, and roll the 3 dice.
+                    <!-- Live Status & Result Banner -->
+                    <div id="statusBanner" class="rounded-xl bg-slate-950/90 border border-slate-800 px-4 py-3 text-xs sm:text-sm text-slate-200 font-semibold text-center">
+                        Started with <span class="text-amber-400 font-bold">100.00 NEX</span> (<span class="text-emerald-400 font-bold">100 Points</span>, 1:1). Place bets on the board above, then shake the 3 dice.
                     </div>
 
-                    <!-- Last Payout Summary Strip -->
-                    <div class="mt-3 grid grid-cols-3 gap-2 text-center bg-slate-900/70 border border-slate-800/80 rounded-xl p-2.5 text-xs">
-                        <div>
-                            <div class="text-[10px] uppercase text-slate-400">Current Bet</div>
-                            <div class="font-extrabold text-amber-300 mt-0.5" id="currentBetSummary">0 NEX (0 Pts)</div>
-                        </div>
-                        <div>
-                            <div class="text-[10px] uppercase text-slate-400">Last Payout</div>
-                            <div class="font-extrabold text-emerald-300 mt-0.5" id="lastPayoutSummary">0.00 NEX</div>
-                        </div>
-                        <div>
-                            <div class="text-[10px] uppercase text-slate-400">Ratio</div>
-                            <div class="font-extrabold text-cyan-300 mt-0.5">1 Pt = 1 NEX</div>
-                        </div>
-                    </div>
-
-                    <!-- Primary Action Controls -->
-                    <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <button type="button" id="rollDiceBtn" onclick="rollThreeDice()" class="w-full sm:w-auto gold-btn font-black text-sm sm:text-base px-8 py-3.5 rounded-xl shadow-lg shadow-amber-500/20 transition active:scale-95 cursor-pointer disabled:opacity-50">
-                            Roll 3 Dice
+                    <!-- Shake / Roll Dice Action Button -->
+                    <div class="mt-4 flex justify-center">
+                        <button type="button" id="rollDiceBtn" onclick="rollThreeDice()" class="w-full sm:w-auto gold-btn font-black text-sm sm:text-base px-9 py-3.5 rounded-xl shadow-lg shadow-amber-500/20 transition active:scale-95 cursor-pointer disabled:opacity-50">
+                            Shake &amp; Roll 3 Dice
                         </button>
-                        <button type="button" id="clearBetsBtn" onclick="clearCurrentBets()" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs sm:text-sm px-5 py-3.5 rounded-xl transition active:scale-95 cursor-pointer disabled:opacity-50">
-                            Clear Bets
-                        </button>
-                    </div>
-                </section>
-
-                <!-- Bet Chip Selector Bar -->
-                <section class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
-                            Bet Chip:
-                        </span>
-                        <button type="button" onclick="selectBetChip(10)" id="chip-btn-10" class="chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer gold-btn border-amber-200">
-                            10 NEX
-                        </button>
-                        <button type="button" onclick="selectBetChip(25)" id="chip-btn-25" class="chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700">
-                            25 NEX
-                        </button>
-                        <button type="button" onclick="selectBetChip(50)" id="chip-btn-50" class="chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700">
-                            50 NEX
-                        </button>
-                        <button type="button" onclick="selectBetChip(100)" id="chip-btn-100" class="chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700">
-                            100 NEX
-                        </button>
-                    </div>
-                    <div class="text-xs text-slate-400">
-                        Matches pay: <span class="text-slate-200 font-semibold">1x=2x, 2x=3x, 3x=4x</span>
-                    </div>
-                </section>
-
-                <!-- 6-Symbol Game Board -->
-                <section aria-label="6-Symbol Arena Board">
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4" id="symbolBoard">
-                        <!-- Rendered dynamically -->
                     </div>
                 </section>
 
@@ -369,7 +381,7 @@
 
                         <div class="flex items-center justify-between text-xs bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5">
                             <span class="text-slate-400">Estimated Receive (1:1 Pts):</span>
-                            <span class="font-extrabold text-amber-300" id="estimatedNexReceive">0.00 NEX (0 Pts)</span>
+                            <span class="font-extrabold text-amber-300" id="estimatedNexReceive">0.00 NEX (0 Points)</span>
                         </div>
 
                         <div id="swapMessageBox" class="hidden rounded-xl px-3 py-2 text-xs font-semibold"></div>
@@ -386,7 +398,7 @@
                     </div>
                 </section>
 
-                <!-- 2. Claim / Withdraw Points-to-NEX Flow (Minimum 1000 NEX) -->
+                <!-- 2. Claim / Withdraw Points-to-NEX Flow (Minimum 1,000 NEX) -->
                 <section id="claimSection" class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl border border-amber-500/25">
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <div>
@@ -501,47 +513,236 @@
             usdtBalance: 200.00,
             selectedChip: 10,
             bets: { heart: 0, diamond: 0, club: 0, spade: 0, lmark: 0, circle: 0 },
+            betHistory: [], // Stack of { symbolId, amount } so players can Undo 1, 2, 3+ bets step-by-step
             winningSymbolIds: [],
             rollCount: 0,
             lastPayout: 0,
             isRolling: false,
-            soundOn: true,
+            soundEnabled: true,
             walletProvider: 'Nexora Demo Wallet',
             walletAddress: '0x71C9482B19F03A882D9A4E105B6C7D8E9F019A4E',
             webhookUrl: ''
         };
 
         // =====================================================================
-        // 3. SYNTHESIZED AUDIO (TONE.JS)
+        // 3. SOFT AMBIENT MUSIC + SOUND EFFECTS + "HEY!" WIN VOICE (WEB AUDIO)
         // =====================================================================
-        let polySynth = null;
+        const audioEngine = {
+            ctx: null,
+            musicTimer: null,
+            stepIndex: 0,
+            musicPlaying: false,
+            // Gentle pentatonic ambient progression (Hz)
+            chordNotes: [261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 392.00]
+        };
 
-        function playEffect(kind) {
-            if (!state.soundOn || typeof Tone === 'undefined') return;
-            try {
-                if (Tone.context.state !== 'running') {
-                    Tone.start();
+        function ensureAudioContext() {
+            if (!state.soundEnabled) return null;
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+
+            if (!audioEngine.ctx) {
+                audioEngine.ctx = new AudioCtx();
+            }
+            if (audioEngine.ctx.state === 'suspended') {
+                audioEngine.ctx.resume().catch(() => {});
+            }
+            return audioEngine.ctx;
+        }
+
+        function startSoftAmbientMusic() {
+            if (!state.soundEnabled || audioEngine.musicPlaying) return;
+            const ctx = ensureAudioContext();
+            if (!ctx || ctx.state !== 'running') return;
+
+            audioEngine.musicPlaying = true;
+            const playAmbientNote = () => {
+                if (!state.soundEnabled || !audioEngine.ctx || audioEngine.ctx.state !== 'running') return;
+                try {
+                    const now = audioEngine.ctx.currentTime;
+                    const freq = audioEngine.chordNotes[audioEngine.stepIndex % audioEngine.chordNotes.length];
+                    audioEngine.stepIndex += 1;
+
+                    const osc = audioEngine.ctx.createOscillator();
+                    const filter = audioEngine.ctx.createBiquadFilter();
+                    const gain = audioEngine.ctx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(650, now);
+
+                    // Very soft, soothing pad envelope
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.022, now + 0.35);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioEngine.ctx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 1.9);
+                } catch (_) {
+                    // Ignore transient audio node errors
                 }
-                if (!polySynth) {
-                    polySynth = new Tone.PolySynth(Tone.Synth, {
-                        oscillator: { type: 'triangle' },
-                        envelope: { attack: 0.01, decay: 0.08, sustain: 0.05, release: 0.12 }
-                    }).toDestination();
-                }
-                if (kind === 'bet') polySynth.triggerAttackRelease('C5', '32n');
-                else if (kind === 'tick') polySynth.triggerAttackRelease('G3', '32n');
-                else if (kind === 'win') polySynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '16n');
-                else if (kind === 'miss') polySynth.triggerAttackRelease(['D3', 'A2'], '16n');
-                else if (kind === 'swap') polySynth.triggerAttackRelease(['E5', 'A5', 'D6'], '16n');
-                else if (kind === 'clear') polySynth.triggerAttackRelease('A3', '32n');
-            } catch (_) {
-                // Safe no-op if audio is blocked prior to user interaction
+            };
+
+            playAmbientNote();
+            audioEngine.musicTimer = setInterval(playAmbientNote, 1500);
+        }
+
+        function stopSoftAmbientMusic() {
+            audioEngine.musicPlaying = false;
+            if (audioEngine.musicTimer) {
+                clearInterval(audioEngine.musicTimer);
+                audioEngine.musicTimer = null;
             }
         }
 
-        function toggleSound() {
-            state.soundOn = !state.soundOn;
-            document.getElementById('soundToggleBtn').textContent = state.soundOn ? 'Sound: ON' : 'Sound: OFF';
+        function unlockAudioAndMusic() {
+            if (!state.soundEnabled) return;
+            const ctx = ensureAudioContext();
+            if (ctx && ctx.state === 'running') {
+                startSoftAmbientMusic();
+            } else if (ctx) {
+                ctx.resume().then(() => {
+                    if (state.soundEnabled) startSoftAmbientMusic();
+                }).catch(() => {});
+            }
+        }
+
+        function toggleSoundSystem() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById('soundSystemBtn');
+            if (state.soundEnabled) {
+                btn.textContent = 'Music & Sound: ON';
+                unlockAudioAndMusic();
+                playSfx('click');
+            } else {
+                btn.textContent = 'Music & Sound: OFF';
+                stopSoftAmbientMusic();
+            }
+        }
+
+        function speakHeyCheer() {
+            if (!state.soundEnabled || typeof window.speechSynthesis === 'undefined') return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance('Hey!');
+                utter.pitch = 1.28;
+                utter.rate = 1.08;
+                utter.volume = 0.85;
+                window.speechSynthesis.speak(utter);
+            } catch (_) {
+                // Speech synthesis fallback is handled by the win chime
+            }
+        }
+
+        function playSfx(effectName) {
+            if (!state.soundEnabled) return;
+            unlockAudioAndMusic();
+            const ctx = audioEngine.ctx;
+            if (!ctx) return;
+
+            try {
+                const now = ctx.currentTime;
+
+                if (effectName === 'click' || effectName === 'undo') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = effectName === 'undo' ? 'triangle' : 'sine';
+                    const startFreq = effectName === 'undo' ? 520 : 680;
+                    const endFreq = effectName === 'undo' ? 360 : 880;
+                    osc.frequency.setValueAtTime(startFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.065);
+
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (effectName === 'shake') {
+                    // Crisp dice rattle tick
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'square';
+                    const jitterFreq = 210 + Math.random() * 140;
+                    osc.frequency.setValueAtTime(jitterFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.045);
+
+                    gain.gain.setValueAtTime(0.045, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.055);
+                } else if (effectName === 'win') {
+                    // Upbeat celebratory chord + friendly "Hey!"
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        const t0 = now + idx * 0.075;
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, t0);
+
+                        gain.gain.setValueAtTime(0.001, t0);
+                        gain.gain.linearRampToValueAtTime(0.11, t0 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(t0);
+                        osc.stop(t0 + 0.3);
+                    });
+                    speakHeyCheer();
+                } else if (effectName === 'loss') {
+                    // Gentle descending loss tone
+                    const notes = [349.23, 293.66, 220.00];
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        const t0 = now + idx * 0.11;
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq, t0);
+
+                        const filter = ctx.createBiquadFilter();
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(900, t0);
+
+                        gain.gain.setValueAtTime(0.065, t0);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(t0);
+                        osc.stop(t0 + 0.24);
+                    });
+                } else if (effectName === 'swap') {
+                    const notes = [587.33, 880.00];
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        const t0 = now + idx * 0.07;
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, t0);
+                        gain.gain.setValueAtTime(0.09, t0);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(t0);
+                        osc.stop(t0 + 0.2);
+                    });
+                }
+            } catch (_) {
+                // Ignore Web Audio errors
+            }
         }
 
         // =====================================================================
@@ -562,11 +763,12 @@
         }
 
         function toggleWalletCard() {
-            const drawer = document.getElementById('walletDetailDrawer');
-            drawer.classList.toggle('hidden');
+            playSfx('click');
+            document.getElementById('walletDetailDrawer').classList.toggle('hidden');
         }
 
         function switchSimulatedWallet() {
+            playSfx('click');
             const providers = ['Nexora Demo Wallet', 'MetaMask (Demo)', 'Trust Wallet (Demo)'];
             const nextProvider = providers[Math.floor(Math.random() * providers.length)];
             let hex = '0x';
@@ -582,12 +784,13 @@
 
         function resetStarterBalance() {
             if (state.isRolling) return;
+            playSfx('swap');
             state.bets = { heart: 0, diamond: 0, club: 0, spade: 0, lmark: 0, circle: 0 };
+            state.betHistory = [];
             state.winningSymbolIds = [];
             state.nexBalance = 100.00;
             state.usdtBalance = 200.00;
             state.lastPayout = 0;
-            playEffect('swap');
             renderBoard();
             updateBalancesUI();
             setStatusBanner('Reset to starter demo balance: 100.00 NEX (100 Points, 1:1) and 200.00 Demo USDT.', 'text-emerald-300');
@@ -600,6 +803,8 @@
 
         function updateBalancesUI() {
             const totalBet = getTotalBet();
+            const undoCount = state.betHistory.length;
+
             document.getElementById('headerNexBalance').textContent = formatNex(state.nexBalance);
             document.getElementById('headerPointsBalance').textContent = formatPoints(state.nexBalance);
             document.getElementById('headerUsdtBalance').textContent = `${state.usdtBalance.toFixed(2)} USDT`;
@@ -608,19 +813,31 @@
             document.getElementById('walletProviderLabel').textContent = `${state.walletProvider} (Simulated Demo)`;
             document.getElementById('walletFullAddress').textContent = state.walletAddress;
 
-            document.getElementById('currentBetSummary').textContent = `${totalBet} NEX (${Math.round(totalBet)} Pts)`;
-            document.getElementById('lastPayoutSummary').textContent = formatNex(state.lastPayout);
+            document.getElementById('currentBetSummary').textContent = `Current Bet: ${totalBet} NEX (${Math.round(totalBet)} Points)`;
+            document.getElementById('lastPayoutSummary').textContent = `Last Payout: ${formatNex(state.lastPayout)}`;
 
             document.getElementById('swapUsdtAvail').textContent = `${state.usdtBalance.toFixed(2)} USDT`;
             document.getElementById('claimAvailBalance').textContent = `${formatNex(state.nexBalance)} (${formatPoints(state.nexBalance)})`;
             document.getElementById('rollCounterBadge').textContent = `Roll #${state.rollCount}`;
 
-            document.getElementById('rollDiceBtn').disabled = state.isRolling;
+            const undoBtn = document.getElementById('undoBetBtn');
+            const undoBadge = document.getElementById('undoStepsBadge');
+            if (undoCount > 0) {
+                undoBtn.classList.remove('hidden');
+                undoBtn.classList.add('inline-flex');
+            } else {
+                undoBtn.classList.add('hidden');
+                undoBtn.classList.remove('inline-flex');
+            }
+            undoBadge.textContent = String(undoCount);
+            undoBtn.disabled = state.isRolling || undoCount === 0;
+
             document.getElementById('clearBetsBtn').disabled = state.isRolling || totalBet === 0;
+            document.getElementById('rollDiceBtn').disabled = state.isRolling;
         }
 
         // =====================================================================
-        // 5. 6-SYMBOL BOARD & 3-DICE GAME LOGIC
+        // 5. 6-SYMBOL BETTING BOARD, UNDO STACK & 3-DICE SHAKE/ROLL LOGIC
         // =====================================================================
         function renderBoard() {
             const container = document.getElementById('symbolBoard');
@@ -674,7 +891,7 @@
             if (activeBtn) {
                 activeBtn.className = 'chip-selector px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer gold-btn border-amber-200';
             }
-            playEffect('bet');
+            playSfx('click');
             renderBoard();
         }
 
@@ -683,28 +900,55 @@
             state.winningSymbolIds = [];
 
             if (state.nexBalance < state.selectedChip) {
+                playSfx('loss');
                 setStatusBanner(
-                    `Insufficient NEX balance for ${state.selectedChip} NEX bet. Use PancakeSwap USDT → NEX or Reset 100 Free NEX Demo.`,
+                    `Insufficient NEX balance for ${state.selectedChip} NEX bet. Use Undo Bet, Buy NEX (USDT), or Reset 100 Free NEX Demo.`,
                     'text-rose-300'
                 );
                 return;
             }
 
-            state.nexBalance = Number((state.nexBalance - state.selectedChip).toFixed(2));
-            state.bets[symbolId] = Number(((state.bets[symbolId] || 0) + state.selectedChip).toFixed(2));
-            playEffect('bet');
+            const amount = Number(state.selectedChip);
+            state.nexBalance = Number((state.nexBalance - amount).toFixed(2));
+            state.bets[symbolId] = Number(((state.bets[symbolId] || 0) + amount).toFixed(2));
+            state.betHistory.push({ symbolId, amount });
+
+            playSfx('click');
+            renderBoard();
+        }
+
+        function undoLastBet() {
+            if (state.isRolling || state.betHistory.length === 0) return;
+            const lastEntry = state.betHistory.pop();
+            if (!lastEntry) return;
+
+            const currentStake = state.bets[lastEntry.symbolId] || 0;
+            const refund = Math.min(currentStake, lastEntry.amount);
+            state.bets[lastEntry.symbolId] = Number(Math.max(0, currentStake - refund).toFixed(2));
+            state.nexBalance = Number((state.nexBalance + refund).toFixed(2));
+            state.winningSymbolIds = [];
+
+            playSfx('undo');
+            const symObj = SYMBOLS.find((s) => s.id === lastEntry.symbolId);
+            const symLabel = symObj ? symObj.name : lastEntry.symbolId.toUpperCase();
+            setStatusBanner(
+                `Undid last bet (${refund} NEX / ${Math.round(refund)} Points on ${symLabel}). Remaining undos: ${state.betHistory.length}.`,
+                'text-amber-200'
+            );
             renderBoard();
         }
 
         function clearCurrentBets() {
             if (state.isRolling) return;
             const totalBet = getTotalBet();
-            if (totalBet === 0) return;
+            if (totalBet === 0 && state.betHistory.length === 0) return;
 
             state.nexBalance = Number((state.nexBalance + totalBet).toFixed(2));
             state.bets = { heart: 0, diamond: 0, club: 0, spade: 0, lmark: 0, circle: 0 };
+            state.betHistory = [];
             state.winningSymbolIds = [];
-            playEffect('clear');
+
+            playSfx('undo');
             setStatusBanner(`Cleared ${totalBet} NEX (${Math.round(totalBet)} Points) back to your balance.`, 'text-slate-200');
             renderBoard();
         }
@@ -729,26 +973,28 @@
 
             const totalBet = getTotalBet();
             if (totalBet <= 0) {
-                setStatusBanner('Select a bet chip and tap one or more symbols on the 6-symbol board before rolling.', 'text-amber-300');
+                playSfx('click');
+                setStatusBanner('Place a bet on one or more symbols in the board above before shaking the 3 dice.', 'text-amber-300');
                 return;
             }
 
             state.isRolling = true;
+            state.betHistory = [];
             state.winningSymbolIds = [];
             renderBoard();
-            setStatusBanner('Rolling 3 dice...', 'text-amber-300');
+            setStatusBanner('Shaking & rolling 3 dice...', 'text-amber-300');
 
             const diceElements = [
                 document.getElementById('die-0'),
                 document.getElementById('die-1'),
                 document.getElementById('die-2')
             ];
-            diceElements.forEach((el) => el.classList.add('die-rolling'));
+            diceElements.forEach((el) => el.classList.add('die-shaking'));
 
             let steps = 0;
             const totalSteps = 10;
             const timer = setInterval(() => {
-                playEffect('tick');
+                playSfx('shake');
                 for (let i = 0; i < 3; i++) {
                     const randomSym = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
                     setDieFace(i, randomSym);
@@ -764,7 +1010,7 @@
         function resolveDiceOutcome(diceElements, totalBet) {
             const finalFaces = [];
             for (let i = 0; i < 3; i++) {
-                diceElements[i].classList.remove('die-rolling');
+                diceElements[i].classList.remove('die-shaking');
                 const landed = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
                 finalFaces.push(landed);
                 setDieFace(i, landed);
@@ -784,7 +1030,6 @@
                 const stake = state.bets[sym.id] || 0;
                 const hits = matchCounts[sym.id] || 0;
                 if (stake > 0 && hits > 0) {
-                    // Stake returned + (hits * stake) => 1 hit = 2x, 2 hits = 3x, 3 hits = 4x
                     const symbolReturn = stake * (hits + 1);
                     payout += symbolReturn;
                     state.winningSymbolIds.push(sym.id);
@@ -801,14 +1046,14 @@
             const rolledNames = finalFaces.map((s) => s.name).join(', ');
 
             if (payout > 0) {
-                playEffect('win');
+                playSfx('win');
                 setStatusBanner(
-                    `Roll #${state.rollCount} (${rolledNames}): Won <span class="text-emerald-300 font-extrabold">+${formatNex(payout)}</span> (${formatPoints(payout)}) on ${hitDetails.join(', ')}.`,
+                    `Hey! Roll #${state.rollCount} (${rolledNames}): Won <span class="text-emerald-300 font-extrabold">+${formatNex(payout)}</span> (${formatPoints(payout)}) on ${hitDetails.join(', ')}.`,
                     'text-emerald-200'
                 );
                 appendLog(`Roll #${state.rollCount}: Rolled [${rolledNames}] • Bet ${totalBet} NEX → Won +${formatNex(payout)} (${hitDetails.join(', ')}).`);
             } else {
-                playEffect('miss');
+                playSfx('loss');
                 setStatusBanner(
                     `Roll #${state.rollCount} (${rolledNames}): No winning match on ${totalBet} NEX bet. Balance: <span class="text-amber-300 font-bold">${formatNex(state.nexBalance)}</span> (${formatPoints(state.nexBalance)}).`,
                     'text-rose-200'
@@ -823,11 +1068,13 @@
         // 6. PANCAKESWAP USDT -> NEX PURCHASE FLOW
         // =====================================================================
         function openSwapSection() {
+            playSfx('click');
             document.getElementById('pancakeSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
             document.getElementById('usdtBuyInput').focus();
         }
 
         function copyNexContract() {
+            playSfx('click');
             const text = NEX_CONTRACT_ADDRESS;
             if (navigator.clipboard && window.isSecureContext) {
                 navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
@@ -859,6 +1106,7 @@
         }
 
         function fillSampleUsdt(amount) {
+            playSfx('click');
             document.getElementById('usdtBuyInput').value = amount;
             updateSwapPreview();
         }
@@ -886,10 +1134,12 @@
         function simulateUsdtToNexPurchase() {
             const amount = parseFloat(document.getElementById('usdtBuyInput').value);
             if (isNaN(amount) || amount <= 0) {
+                playSfx('loss');
                 showSwapMessage('Enter a positive Demo USDT amount to simulate a top-up.', true);
                 return;
             }
             if (amount > state.usdtBalance) {
+                playSfx('loss');
                 showSwapMessage(`Insufficient Demo USDT (${state.usdtBalance.toFixed(2)} USDT available).`, true);
                 return;
             }
@@ -898,7 +1148,7 @@
             state.usdtBalance = Number((state.usdtBalance - amount).toFixed(2));
             state.nexBalance = Number((state.nexBalance + nexCredited).toFixed(2));
 
-            playEffect('swap');
+            playSfx('swap');
             document.getElementById('usdtBuyInput').value = '';
             updateSwapPreview();
             updateBalancesUI();
@@ -913,19 +1163,23 @@
         // 7. CLAIM / WITHDRAW POINTS-TO-NEX FLOW (MIN 1,000 NEX + WEBHOOK)
         // =====================================================================
         function openClaimSection() {
+            playSfx('click');
             document.getElementById('claimSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
             document.getElementById('claimWalletInput').focus();
         }
 
         function useDemoWalletInClaim() {
+            playSfx('click');
             document.getElementById('claimWalletInput').value = state.walletAddress;
         }
 
         function fillMinClaimAmount() {
+            playSfx('click');
             document.getElementById('claimAmountInput').value = MIN_CLAIM_NEX;
         }
 
         function toggleWebhookHelp() {
+            playSfx('click');
             document.getElementById('webhookHelpBox').classList.toggle('hidden');
         }
 
@@ -959,16 +1213,19 @@
             state.webhookUrl = webhookUrl;
 
             if (!isValidBep20Address(walletInput)) {
+                playSfx('loss');
                 showClaimStatus('Enter a valid BEP-20 wallet address starting with 0x followed by 40 hexadecimal characters.', 'error');
                 return;
             }
 
             if (isNaN(amountRaw) || amountRaw < MIN_CLAIM_NEX) {
+                playSfx('loss');
                 showClaimStatus(`Minimum claim / withdrawal threshold is ${MIN_CLAIM_NEX.toLocaleString()} NEX (${MIN_CLAIM_NEX.toLocaleString()} Points).`, 'error');
                 return;
             }
 
             if (amountRaw > state.nexBalance) {
+                playSfx('loss');
                 showClaimStatus(
                     `Insufficient balance (${formatNex(state.nexBalance)} available). Reach ${MIN_CLAIM_NEX.toLocaleString()} NEX via gameplay or USDT → NEX demo top-up.`,
                     'error'
@@ -993,12 +1250,11 @@
             state.nexBalance = Number((state.nexBalance - payload.amountNex).toFixed(2));
             updateBalancesUI();
             renderBoard();
-            playEffect('swap');
+            playSfx('swap');
 
             if (webhookUrl) {
                 showClaimStatus('Logging demo claim to Google Sheets webhook...', 'info');
                 try {
-                    // Apps Script Web Apps often require no-cors from static GitHub Pages origins
                     await fetch(webhookUrl, {
                         method: 'POST',
                         mode: 'no-cors',
@@ -1041,6 +1297,7 @@
         }
 
         function clearActivityLog() {
+            playSfx('click');
             const list = document.getElementById('activityLogList');
             list.innerHTML = `
                 <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-slate-400">
@@ -1050,13 +1307,23 @@
         }
 
         // =====================================================================
-        // 9. INITIALIZATION
+        // 9. INITIALIZATION & AUTO-UNLOCK AUDIO ON FIRST INTERACTION
         // =====================================================================
         window.addEventListener('DOMContentLoaded', () => {
             document.getElementById('contractAddressText').textContent = NEX_CONTRACT_ADDRESS;
             document.getElementById('pancakeExternalLink').href = PANCAKE_SWAP_URL;
             renderBoard();
             updateBalancesUI();
+
+            // Attempt soft music immediately if allowed, and unlock cleanly on first tap/key
+            startSoftAmbientMusic();
+            const unlockOnce = () => {
+                unlockAudioAndMusic();
+                window.removeEventListener('pointerdown', unlockOnce);
+                window.removeEventListener('keydown', unlockOnce);
+            };
+            window.addEventListener('pointerdown', unlockOnce, { passive: true });
+            window.addEventListener('keydown', unlockOnce, { passive: true });
         });
     </script>
 </body>
